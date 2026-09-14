@@ -2,11 +2,19 @@ import { verifyPassword } from '@/utils/password';
 import UsuarioModel from '@/models/usuario.js';
 import { gerarToken } from '@/middlewares/auth.js';
 import type { UsuarioCreateInput } from '@/types/Usuario.d.ts';
+import SendMail from '@/services/SendMail.ts';
 
 type UsuarioRole = 'CHEF' | 'ENTUSIASTA';
 
 async function cadastrarUsuario(data: UsuarioCreateInput, role: UsuarioRole, responseKey: 'chef' | 'usuario') {
   const usuario = await UsuarioModel.create({ ...data, role });
+
+  try {
+  await SendMail.createNewUser(usuario.email);
+  } catch (mailError) {
+  console.error('Falha ao enviar o e-mail de boas-vindas:', mailError);
+  }
+
   const token = gerarToken({ id: usuario.id, nome: usuario.nome, role });
 
   return {
