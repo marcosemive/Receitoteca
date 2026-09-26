@@ -127,16 +127,20 @@
             <div id="etiquetas-wrapper" style="position:relative; width:100%; max-width:320px;">
             </div>
           </div>
+          <p id="erro-receita-etiquetas" class="field-error" aria-live="polite"></p>
           <h2 id="form-titulo-overlay" contenteditable="true">Nome da Receita</h2>
+          <p id="erro-receita-title" class="field-error" aria-live="polite"></p>
         </div>
 
         <div class="image-action-buttons">
-          <div class="action-btn" onclick="document.getElementById('input-foto').click()">
-            <div class="icon-circle">+</div>
-            <span>Inserir foto</span>
+          <div class="image-upload-action">
+            <div class="action-btn" onclick="document.getElementById('input-foto').click()">
+              <div class="icon-circle">+</div>
+              <span>Inserir foto</span>
+            </div>
+            <input type="file" id="input-foto" accept="image/*" style="display:none;">
+            <p id="erro-receita-img" class="field-error" aria-live="polite"></p>
           </div>
-          <input type="file" id="input-foto" accept="image/*" style="display:none;">
-
           <div class="action-btn" onclick="fecharForm()">
             <div class="icon-circle">✕</div>
             <span>Cancelar</span>
@@ -150,7 +154,8 @@
             <span class="meta-icon">🕒</span>
             <div class="meta-text">
               <label>Tempo (min)</label>
-              <input type="number" id="form-time" placeholder="ex: 30" min="1" value="">
+              <input type="number" id="form-time" placeholder="ex: 30" min="1" step="1" required value="">
+              <p id="erro-receita-time" class="field-error" aria-live="polite"></p>
             </div>
           </div>
 
@@ -158,7 +163,8 @@
             <span class="meta-icon">👥</span>
             <div class="meta-text">
               <label>Porções</label>
-              <input type="number" id="form-servings" min="1" value="4" step="1">
+              <input type="number" id="form-servings" min="1" value="4" step="1" required>
+              <p id="erro-receita-servings" class="field-error" aria-live="polite"></p>
             </div>
           </div>
 
@@ -175,11 +181,13 @@
 
         <div class="recipe-inputs">
           <h3 class="section-title">Ingredientes<span class="required">*</span></h3>
-          <textarea id="form-ingredients" placeholder="• Ingrediente 1&#10;• Ingrediente 2&#10;• Ingrediente 3"></textarea>
+          <textarea id="form-ingredients" placeholder="• Ingrediente 1&#10;• Ingrediente 2&#10;• Ingrediente 3" required></textarea>
+          <p id="erro-receita-ingredients" class="field-error" aria-live="polite"></p>
 
           <h3 class="section-title">Modo de preparo</h3>
           <div class="steps-container">
-            <textarea id="form-steps" placeholder="1. Primeiro passo...&#10;2. Segundo passo...&#10;3. Terceiro passo..."></textarea>
+            <textarea id="form-steps" placeholder="1. Primeiro passo...&#10;2. Segundo passo...&#10;3. Terceiro passo..." required></textarea>
+            <p id="erro-receita-steps" class="field-error" aria-live="polite"></p>
           </div>
         </div>
 

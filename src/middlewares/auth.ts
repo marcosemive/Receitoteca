@@ -1,52 +1,43 @@
+import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
-import type { Request, Response, NextFunction } from 'express';
-import type { AuthPayload, UsuarioRole } from '@/types/Auth.d.ts';
+import { HttpError } from '@/errors/index.js';
+import type { AuthPayload, UsuarioRole } from '@/types/Auth.js';
 
-const SECRET = process.env.JWT_SECRET as string;
-if (!SECRET) throw new Error('JWT_SECRET não definido no .env');
-
-function normalizarRole(role?: string, tipo?: 'chef' | 'usuario'): UsuarioRole {
-  if (role === 'CHEF' || role === 'ENTUSIASTA') return role;
-  if (tipo === 'chef') return 'CHEF';
-  if (tipo === 'usuario') return 'ENTUSIASTA';
-  return 'ENTUSIASTA';
+function obterJwtSecret(): string {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) throw new Error('JWT_SECRET não está configurado');
+  return secret;
 }
 
-export function gerarToken(payload: Omit<AuthPayload, 'iat' | 'exp'>): string {
-  return jwt.sign(payload, SECRET, { expiresIn: '8h' });
+export function gerarToken(payload: AuthPayload): string {
+  return jwt.sign(payload, obterJwtSecret(), { expiresIn: '1d' });
 }
 
-declare global {
-  namespace Express {
-    interface Request {
-      usuario?: AuthPayload;
-    }
-  }
-}
-
-export function autenticar(requiredRoles: UsuarioRole | UsuarioRole[]) {
-  return (req: Request, res: Response, next: NextFunction): Response | void => {
-    const authHeader = req.headers['authorization'];
-    const token = authHeader && authHeader.split(' ')[1];
-
-    if (!token) {
-      return res.status(401).json({ message: 'Token não fornecido' });
+export function autenticar(role?: UsuarioRole) {
+  return (req: Request, _res: Response, next: NextFunction): void => {
+    const authorization = req.headers.authorization;
+    if (!authorization?.startsWith('Bearer ')) {
+      next(new HttpError('Token de autenticação ausente', 401));
+      return;
     }
 
     try {
-      const decoded = jwt.verify(token, SECRET) as AuthPayload;
-      const role = normalizarRole(decoded.role, decoded.tipo);
-      const roles = Array.isArray(requiredRoles) ? requiredRoles : [requiredRoles];
+      const payload = jwt.verify(authorization.slice(7), obterJwtSecret());
+      if (typeof payload === 'string') throw new Error('Token inválido');
 
-      if (!roles.includes(role)) {
-        const label = role === 'CHEF' ? 'chefs' : 'usuários';
-        return res.status(403).json({ message: `Acesso restrito a ${label}` });
+      const usuario = payload as AuthPayload;
+      if (typeof usuario.id !== 'number' || !usuario.nome || !['CHEF', 'ENTUSIASTA'].includes(usuario.role)) {
+        throw new Error('Token inválido');
+      }
+      if (role && usuario.role !== role) {
+        next(new HttpError('Acesso não autorizado para este tipo de usuário', 403));
+        return;
       }
 
-      req.usuario = { ...decoded, role };
+      req.usuario = usuario;
       next();
     } catch {
-      return res.status(401).json({ message: 'Token inválido ou expirado' });
+      next(new HttpError('Token inválido ou expirado', 401));
     }
   };
 }

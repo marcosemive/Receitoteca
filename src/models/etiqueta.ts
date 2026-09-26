@@ -1,5 +1,5 @@
 import { prisma } from '@/database/prisma.js';
-import type { Etiqueta, EtiquetaCreateInput } from '@/types/Etiqueta.d.ts';
+import type { Etiqueta, EtiquetaCreateInput } from '@/types/Etiqueta.js';
 
 async function create(data: EtiquetaCreateInput): Promise<Etiqueta> {
   const { nome } = data;

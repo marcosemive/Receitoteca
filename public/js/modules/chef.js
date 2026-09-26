@@ -1,5 +1,5 @@
 import { fecharForm, getEtiquetasSelecionadas, setEtiquetasSelecionadas, initEtiquetasDropdown, atualizarDisplayEtiquetas } from './utils.js';
-import { getReceitasDoChef, getReceita, criarReceita, atualizarReceita, deletarReceita, uploadImagem } from '../api.js';
+import { applyApiFieldError, getReceitasDoChef, getReceita, criarReceita, atualizarReceita, deletarReceita, showToast, uploadImagem } from '../api.js';
 import { renderizarCards } from './ui.js';
 import { getReceitas } from '../api.js';
 
@@ -47,7 +47,55 @@ function resetarBotao(texto = 'Salvar Receita') {
   salvando = false;
 }
 
+function obterCamposReceita() {
+  return {
+    title: { input: document.getElementById('form-titulo-overlay'), message: document.getElementById('erro-receita-title') },
+    img: { input: document.getElementById('input-foto'), message: document.getElementById('erro-receita-img') },
+    time: { input: document.getElementById('form-time'), message: document.getElementById('erro-receita-time') },
+    servings: { input: document.getElementById('form-servings'), message: document.getElementById('erro-receita-servings') },
+    ingredients: { input: document.getElementById('form-ingredients'), message: document.getElementById('erro-receita-ingredients') },
+    steps: { input: document.getElementById('form-steps'), message: document.getElementById('erro-receita-steps') },
+    etiquetas: { input: document.getElementById('etiquetas-wrapper'), message: document.getElementById('erro-receita-etiquetas') },
+  };
+}
+
+function limparErroCampo(campo) {
+  campo.input.setCustomValidity?.('');
+  if (campo.input.dataset) delete campo.input.dataset.apiError;
+  campo.message.textContent = '';
+}
+
+function limparErrosReceita() {
+  Object.values(obterCamposReceita()).forEach(limparErroCampo);
+}
+
+function mostrarErroCampo(campo, mensagem) {
+  campo.input.setCustomValidity?.(mensagem);
+  if (campo.input.dataset) delete campo.input.dataset.apiError;
+  campo.message.textContent = mensagem;
+}
+
+function validarNumeroPositivoInteiro(input, campo, rotulo) {
+  const valor = input.valueAsNumber;
+  let mensagem = '';
+  const htmlValido = input.checkValidity();
+  if (input.validity.valueMissing || input.value === '') mensagem = `${rotulo} é obrigatório.`;
+  else if (input.validity.stepMismatch || !Number.isInteger(valor)) mensagem = `${rotulo} deve ser um número inteiro.`;
+  else if (input.validity.rangeUnderflow || valor <= 0) mensagem = `${rotulo} deve ser maior que zero.`;
+  else if (!htmlValido) mensagem = `${rotulo} é inválido.`;
+
+  if (mensagem) mostrarErroCampo(campo, mensagem);
+  return !mensagem;
+}
+
+function lerListaDeLinhas(texto, campo, rotulo) {
+  const linhas = texto.split(/\r?\n/).map((linha) => linha.trim()).filter(Boolean);
+  if (linhas.length === 0) mostrarErroCampo(campo, `${rotulo} deve conter pelo menos um item.`);
+  return linhas;
+}
+
 function limparForm() {
+  limparErrosReceita();
   document.getElementById('form-titulo-overlay').innerText = 'Nome da Receita';
   document.getElementById('form-img-preview').src = 'images/placeholder-receita.png';
   document.getElementById('form-time').value = '';
@@ -83,6 +131,7 @@ export async function editarReceita(id) {
   const r = await getReceita(id);
   if (!r) return;
 
+  limparErrosReceita();
   document.getElementById('input-foto').value = '';
   modoEdicao = id;
   resetarBotao('Atualizar Receita');
@@ -108,6 +157,39 @@ export async function salvarReceita(e) {
 
   if (salvando) return;
 
+  const campos = obterCamposReceita();
+  limparErrosReceita();
+
+  const titulo = campos.title.input.innerText.trim();
+  const etiquetas = getEtiquetasSelecionadas();
+  const tempoInput = campos.time.input;
+  const porcoesInput = campos.servings.input;
+  const ingredientes = lerListaDeLinhas(campos.ingredients.input.value, campos.ingredients, 'Ingredientes');
+  const passos = lerListaDeLinhas(campos.steps.input.value, campos.steps, 'Modo de preparo');
+  const inputFoto = campos.img.input;
+  const preview = document.getElementById('form-img-preview');
+  let imgPath = modoEdicao ? (preview.dataset.originalImg || preview.src) : preview.src;
+  let valido = true;
+
+  if (titulo.length < 2) {
+    mostrarErroCampo(campos.title, 'O título deve ter no mínimo 2 caracteres.');
+    valido = false;
+  }
+  if (!validarNumeroPositivoInteiro(tempoInput, campos.time, 'O tempo de preparo')) valido = false;
+  if (!validarNumeroPositivoInteiro(porcoesInput, campos.servings, 'As porções')) valido = false;
+  if (ingredientes.length === 0) valido = false;
+  if (passos.length === 0) valido = false;
+  if (etiquetas.length === 0) {
+    mostrarErroCampo(campos.etiquetas, 'Selecione ao menos uma etiqueta.');
+    valido = false;
+  }
+  if (!inputFoto.files[0] && !imgPath.trim()) {
+    mostrarErroCampo(campos.img, 'A imagem da receita é obrigatória.');
+    valido = false;
+  }
+
+  if (!valido) return;
+
   const btn = document.getElementById('btnSalvarReceita');
   const textoOriginal = btn.innerText;
 
@@ -117,23 +199,6 @@ export async function salvarReceita(e) {
   btn.style.opacity = '0.6';
   btn.style.cursor = 'not-allowed';
 
-  const titulo = document.getElementById('form-titulo-overlay').innerText;
-  const etiquetas = getEtiquetasSelecionadas(); // ← array de strings
-  const tempo = document.getElementById('form-time').value;
-  const porcoes = document.getElementById('form-servings').value;
-  const ingredientes = document.getElementById('form-ingredients').value.split('\n').filter(Boolean);
-  const passos = document.getElementById('form-steps').value.split('\n').filter(Boolean);
-
-  if (etiquetas.length === 0) {
-    alert('Selecione ao menos uma etiqueta.');
-    resetarBotao(textoOriginal);
-    return;
-  }
-
-  const inputFoto = document.getElementById('input-foto');
-  const preview = document.getElementById('form-img-preview');
-  let imgPath = modoEdicao ? (preview.dataset.originalImg || preview.src) : preview.src;
-
   const eraModoEdicao = modoEdicao;
 
   try {
@@ -141,14 +206,16 @@ export async function salvarReceita(e) {
       imgPath = await uploadImagem(inputFoto.files[0]);
     }
 
+    limparErroCampo(campos.img);
+
     const dadosReceita = {
       title: titulo,
-      etiquetas: etiquetas,   // ← array enviado para o backend
+      etiquetas,
       img: imgPath,
-      time: tempo,
-      servings: porcoes,
+      time: tempoInput.value,
+      servings: porcoesInput.value,
       ingredients: ingredientes,
-      steps: passos
+      steps: passos,
     };
 
     if (eraModoEdicao) {
@@ -169,7 +236,13 @@ export async function salvarReceita(e) {
 
   } catch (err) {
     resetarBotao(textoOriginal);
-    alert(err.message);
+    const erroDeTitulo = err.status === 400
+      && err.message.trim().toLocaleLowerCase('pt-BR') === 'por favor, altere o nome da receita';
+    if (erroDeTitulo) {
+      mostrarErroCampo(campos.title, err.message);
+    } else if (!applyApiFieldError(err, campos)) {
+      showToast(err.message);
+    }
   }
 }
 
@@ -188,6 +261,13 @@ async function deletarReceitaChef(id) {
 
 export function initFormEtiquetas() {
   initEtiquetasDropdown();
+
+  const campos = obterCamposReceita();
+  [campos.title, campos.time, campos.servings, campos.ingredients, campos.steps].forEach((campo) => {
+    campo.input.addEventListener('input', () => limparErroCampo(campo));
+  });
+  campos.img.input.addEventListener('change', () => limparErroCampo(campos.img));
+  campos.etiquetas.input.addEventListener('change', () => limparErroCampo(campos.etiquetas));
 }
 
 window.editarReceita = editarReceita;

@@ -36,7 +36,7 @@ Content-Type: application/json
   
 {
   "nome": "Marcos Lima",
-  "email": "marcos@receitoteca.com",
+  "email": "marcos@22receitoteca.com",
   "senha": "Marcos@1234"
 }
 
@@ -138,7 +138,7 @@ Authorization: Bearer {{tokenChef}}
 
 {
       "img": "images/carbonara.png",
-      "etiqueta": "Salgada",
+      "etiquetas": ["Salgada"],
       "title": "Pasta com queijo parmesão e ovos",
       "time": 30,
       "servings": 4,
@@ -325,3 +325,18 @@ Authorization: Bearer {{tokenChef}}
 ### Favoritar receita já favoritada (duplicado)
 POST {{server}}/api/favoritos/2
 Authorization: Bearer {{tokenUsuario}}
+
+### Query inválida — limit acima do máximo permitido
+GET {{server}}/api/receitas?limit=51
+
+### Parâmetro de rota inválido — ID não pode ser negativo
+GET {{server}}/api/receitas/-1
+
+### JSON malformado
+POST {{server}}/api/auth/usuario/cadastro
+Content-Type: application/json
+
+{
+  "nome": "Teste",
+  "email": "json@teste.com",
+  "senha": "Teste@123"

@@ -217,6 +217,15 @@
   position: relative;
 }
 
+#chef-form-overlay .field-error {
+  display: block;
+  margin-top: 6px;
+  color: #b00020;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
 .modal-image-header {
   position: relative;
   height: 380px;
@@ -234,8 +243,21 @@
   position: absolute;
   bottom: 30px;
   left: 30px;
+  right: 30px;
   color: #fff;
   z-index: 2;
+}
+
+#chef-form-overlay .header-text-overlay .field-error,
+#chef-form-overlay .image-upload-action .field-error {
+  color: #ff6b81;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .9);
+}
+#chef-form-overlay #erro-receita-etiquetas,
+#chef-form-overlay #erro-receita-title {
+  color: #ff4f6d;
+  -webkit-text-stroke: 0.2px #2b0006;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .95), 0 0 4px rgba(0, 0, 0, .65);
 }
 
 .tags-row {
@@ -282,6 +304,17 @@
   display: flex;
   gap: 30px;
   z-index: 3;
+}
+
+.image-upload-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.image-upload-action .field-error {
+  max-width: 180px;
+  text-align: center;
 }
 
 .action-btn {

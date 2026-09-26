@@ -49,7 +49,7 @@ npx prisma generate
 
 ### 4. Configurar variáveis de ambiente
 
-Copie o arquivo de exemplo e preencha com uma chave segura:
+Copie o arquivo de exemplo e crie o `.env` local:
 
 ```bash
 cp .env.example .env
@@ -62,6 +62,30 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
 Cole o resultado no `.env` no campo `JWT_SECRET`.
+
+O arquivo `.env` contém configurações locais e não deve ser enviado para o GitHub. Ele já está incluído no `.gitignore`. O arquivo `.env.example` contém apenas o modelo das variáveis necessárias, sem credenciais reais.
+
+#### Configuração do ambiente e e-mail
+
+Para desenvolvimento local, utilize:
+
+```env
+NODE_ENV=development
+```
+
+Nesse modo, a aplicação cria automaticamente uma conta de teste no **Ethereal** usando o Nodemailer. Após um cadastro realizado com sucesso, o serviço envia o e-mail de boas-vindas e a URL de preview da mensagem é exibida no terminal.
+
+As variáveis de configuração de e-mail disponíveis são:
+
+* `EMAIL_HOST`: servidor SMTP;
+* `EMAIL_PORT`: porta SMTP;
+* `EMAIL_SECURE`: indica se deve ser utilizada uma conexão SMTP segura;
+* `EMAIL_USER`: usuário SMTP;
+* `EMAIL_PASS`: senha SMTP.
+
+Em ambiente de desenvolvimento com `NODE_ENV=development`, o Ethereal fornece automaticamente as credenciais de teste, portanto não é necessário colocar credenciais reais de SMTP no `.env` para executar a demonstração.
+
+Não coloque credenciais reais no `.env.example` nem no repositório.
 
 ### 5. Criar e popular o banco de dados
 
@@ -99,12 +123,12 @@ src/
 ├── controllers/    # Regras de negócio e tratamento de requisições
 ├── models/         # Acesso ao banco via Prisma Client
 ├── routes/         # Definição das rotas da API
-├── middlewares/     # Autenticação, validação, tratamento de erros
-├── database/        # Configuração do Prisma Client e seed
-public/               # Front-end (HTML, CSS, JS)
+├── middlewares/    # Autenticação, validação, tratamento de erros
+├── database/       # Configuração do Prisma Client e seed
+public/             # Front-end (HTML, CSS, JS)
 prisma/
-├── schema.prisma     # Modelagem do banco
-├── migrations/        # Histórico de migrations
+├── schema.prisma   # Modelagem do banco
+├── migrations/     # Histórico de migrations
 ```
 
 ## Testando a API

@@ -50,14 +50,14 @@
         <div class="form-row">
           <label for="loginEmail">E-mail:</label>
           <input id="loginEmail" type="email" placeholder="Digite seu e-mail" required>
+          <p id="erroLoginEmail" class="field-error" aria-live="polite"></p>
         </div>
 
         <div class="form-row">
           <label for="loginSenha">Senha:</label>
           <input id="loginSenha" type="password" placeholder="Digite sua senha" required>
+          <p id="erroLoginSenha" class="field-error" aria-live="polite"></p>
         </div>
-
-        <p id="erroLogin" style="color:#e70731; font-size:14px; margin-bottom:8px;"></p>
 
         <div class="form-row">
           <button type="submit" class="btn">Entrar</button>
@@ -71,16 +71,37 @@
   </main>
 
   <script type="module">
-    import { loginUsuario, loginChef } from './js/api.js';
+    import { applyApiFieldError, loginUsuario, loginChef, showToast } from './js/api.js';
 
-    document.getElementById('loginForm').addEventListener('submit', async function(e) {
+    const form = document.getElementById('loginForm');
+    const emailInput = document.getElementById('loginEmail');
+    const senhaInput = document.getElementById('loginSenha');
+    const camposLogin = {
+      email: { input: emailInput, message: document.getElementById('erroLoginEmail') },
+      senha: { input: senhaInput, message: document.getElementById('erroLoginSenha') },
+    };
+
+    function aplicarErrosApi(error) {
+      return applyApiFieldError(error, camposLogin, { 401: 'senha' });
+    }
+
+    Object.values(camposLogin).forEach(({ input, message }) => {
+      input.addEventListener('input', () => {
+        input.setCustomValidity('');
+        delete input.dataset.apiError;
+        message.textContent = '';
+      });
+    });
+    form.addEventListener('invalid', (event) => {
+      if (event.target.dataset.apiError === 'true') event.preventDefault();
+    }, true);
+
+    form.addEventListener('submit', async function(e) {
       e.preventDefault();
 
       const tipo = document.querySelector('input[name="tipo"]:checked').value;
-      const email = document.getElementById('loginEmail').value;
-      const senha = document.getElementById('loginSenha').value;
-      const erroEl = document.getElementById('erroLogin');
-
+      const email = emailInput.value;
+      const senha = senhaInput.value;
       try {
         let dados;
         if (tipo === 'chef') {
@@ -99,7 +120,7 @@
 
         window.location.href = 'paginainicial.html';
       } catch (err) {
-        erroEl.textContent = err.message;
+        if (!aplicarErrosApi(err)) showToast(err.message);
       }
     });
   </script>

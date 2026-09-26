@@ -1,14 +1,15 @@
 import { prisma } from '@/database/prisma.js';
 import Receita from '@/models/receita.js';
-import type { Receita as ReceitaType } from '@/types/Receita.d.ts';
-import type { Favorito } from '@/types/Favorito.d.ts';
+import type { Receita as ReceitaType } from '@/types/Receita.js';
+import { HttpError } from '@/errors/index.js';
+import type { Favorito } from '@/types/Favorito.js';
 
 async function add(usuario_id: number, receita_id: number): Promise<Favorito> {
   const jaExiste = await prisma.favorito.findUnique({
     where: { usuario_id_receita_id: { usuario_id, receita_id } },
   });
 
-  if (jaExiste) throw new Error('Receita já está nos favoritos');
+  if (jaExiste) throw new HttpError('Receita já está nos favoritos', 409);
 
   await prisma.favorito.create({
     data: { usuario_id, receita_id },
@@ -23,8 +24,11 @@ async function remove(usuario_id: number, receita_id: number): Promise<boolean> 
       where: { usuario_id_receita_id: { usuario_id, receita_id } },
     });
     return true;
-  } catch {
-    throw new Error('Favorito não encontrado');
+  } catch (error) {
+    if (error && typeof error === 'object' && 'code' in error && error.code === 'P2025') {
+      throw new HttpError('Favorito não encontrado', 404);
+    }
+    throw error;
   }
 }
 

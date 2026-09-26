@@ -1,26 +1,22 @@
-import {hashPassword, verifyPassword, validarForcaSenha} from '@/utils/password';
+import { hashPassword, verifyPassword } from '@/utils/password';
 import { prisma } from '@/database/prisma.js';
-import type { Usuario, UsuarioCreateInput, UsuarioUpdateInput } from '@/types/Usuario.d.ts';
+import { HttpError } from '@/errors/index.js';
+import type { Usuario, UsuarioCreateInput, UsuarioUpdateInput } from '@/types/Usuario.js';
 
 async function create(data: UsuarioCreateInput): Promise<Usuario> {
   const { nome, email, senha, role } = data;
 
-  if (nome && email && senha) {
-    const jaExiste = await prisma.usuario.findUnique({ where: { email } });
-    if (jaExiste) throw new Error('E-mail já cadastrado');
+  
+  const jaExiste = await prisma.usuario.findUnique({ where: { email } });
+  if (jaExiste) throw new HttpError('E-mail já cadastrado', 409);
 
-    const hash = await hashPassword(senha);
+  const hash = await hashPassword(senha);
 
-     validarForcaSenha(senha);
+  const usuario = await prisma.usuario.create({
+    data: { nome, email, senha: hash, role: role ?? 'ENTUSIASTA' },
+  });
 
-    const usuario = await prisma.usuario.create({
-      data: { nome, email, senha: hash, role: role ?? 'ENTUSIASTA' },
-    });
-
-    return { id: usuario.id, nome: usuario.nome, email: usuario.email, role: usuario.role as Usuario['role'] };
-  } else {
-    throw new Error('Todos os campos são obrigatórios');
-  }
+  return { id: usuario.id, nome: usuario.nome, email: usuario.email, role: usuario.role as Usuario['role'] };
 }
 
 async function read(): Promise<Usuario[]> {

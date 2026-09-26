@@ -1,8 +1,8 @@
 import Receita from '@/models/receita.js';
-import type { ReceitaCreateInput, ReceitaUpdateInput } from '@/types/Receita.d.ts';
+import type { ReceitaCreateInput, ReceitaUpdateInput } from '@/types/Receita.js';
 
-export async function listarReceitas() {
-  return await Receita.read();
+export async function listarReceitas(options?: { page?: number; limit?: number; busca?: string }) {
+  return await Receita.read(options);
 }
 
 export async function obterReceita(id: number) {

@@ -1,6 +1,6 @@
 import nodemailer from 'nodemailer';
 
-import mailConfig from '@/config/mail.ts';
+import mailConfig from '@/config/mail.js';
 
 
 async function createNewUser(to: string) {

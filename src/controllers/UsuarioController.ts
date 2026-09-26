@@ -1,8 +1,9 @@
 import { verifyPassword } from '@/utils/password';
 import UsuarioModel from '@/models/usuario.js';
 import { gerarToken } from '@/middlewares/auth.js';
-import type { UsuarioCreateInput } from '@/types/Usuario.d.ts';
-import SendMail from '@/services/SendMail.ts';
+import { HttpError } from '@/errors/index.js';
+import type { UsuarioCreateInput } from '@/types/Usuario.js';
+import SendMail from '@/services/SendMail.js';
 
 type UsuarioRole = 'CHEF' | 'ENTUSIASTA';
 
@@ -33,10 +34,10 @@ export async function cadastroChef(data: UsuarioCreateInput) {
 
 export async function loginUsuario(email: string, senha: string) {
   const usuario = await UsuarioModel.readByEmail(email);
-  if (!usuario || usuario.role !== 'ENTUSIASTA') throw new Error('E-mail ou senha inválidos');
+  if (!usuario || usuario.role !== 'ENTUSIASTA') throw new HttpError('E-mail ou senha inválidos', 401);
 
   const senhaCorreta = await verifyPassword(senha, usuario.senha);
-  if (!senhaCorreta) throw new Error('E-mail ou senha inválidos');
+  if (!senhaCorreta) throw new HttpError('E-mail ou senha inválidos', 401);
 
   const token = gerarToken({ id: usuario.id, nome: usuario.nome, role: usuario.role });
   return { usuario: { id: usuario.id, nome: usuario.nome, email: usuario.email }, token };
@@ -44,10 +45,10 @@ export async function loginUsuario(email: string, senha: string) {
 
 export async function loginChef(email: string, senha: string) {
   const usuario = await UsuarioModel.readByEmail(email);
-  if (!usuario || usuario.role !== 'CHEF') throw new Error('E-mail ou senha inválidos');
+  if (!usuario || usuario.role !== 'CHEF') throw new HttpError('E-mail ou senha inválidos', 401);
 
   const senhaCorreta = await verifyPassword(senha, usuario.senha);
-  if (!senhaCorreta) throw new Error('E-mail ou senha inválidos');
+  if (!senhaCorreta) throw new HttpError('E-mail ou senha inválidos', 401);
 
   const token = gerarToken({ id: usuario.id, nome: usuario.nome, role: usuario.role });
   return { chef: { id: usuario.id, nome: usuario.nome, email: usuario.email }, token };

@@ -1,4 +1,4 @@
-import type { Usuario } from '@/types/Usuario.d.ts';
+import type { Usuario } from '@/types/Usuario.js';
 
 export type UsuarioRole = 'CHEF' | 'ENTUSIASTA';
 
@@ -20,4 +20,12 @@ export interface LoginResponse {
 export interface RequestUser {
   chef?: AuthPayload;
   usuario?: AuthPayload;
+}
+
+declare global {
+  namespace Express {
+    interface Request {
+      usuario?: AuthPayload;
+    }
+  }
 }

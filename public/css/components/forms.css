@@ -29,6 +29,12 @@ input:focus {
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.06);
 }
 
+.field-error {
+  margin-top: 6px;
+  color: #e70731;
+  font-size: 13px;
+}
+
 .btn {
   display: inline-block;
   width: 100%;
@@ -45,4 +51,26 @@ input:focus {
 
 .btn:hover {
   filter: brightness(.97);
+}
+
+.api-toast {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 1000;
+  max-width: min(360px, calc(100vw - 40px));
+  padding: 14px 18px;
+  border-radius: 10px;
+  background: #252525;
+  color: #fff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-8px);
+  transition: opacity .2s ease, transform .2s ease;
+}
+
+.api-toast--visible {
+  opacity: 1;
+  transform: translateY(0);
 }

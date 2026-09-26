@@ -51,20 +51,23 @@
         </label>
       </div>
 
-      <form id="cadastroForm" class="form" novalidate>
+      <form id="cadastroForm" class="form">
         <div class="form-row">
           <label for="nome">Nome:</label>
-          <input id="nome" type="text" placeholder="Digite seu nome" required>
+          <input id="nome" type="text" placeholder="Digite seu nome" minlength="2" required>
+          <p id="erroNome" class="field-error" aria-live="polite"></p>
         </div>
 
         <div class="form-row">
           <label for="email">E-mail:</label>
           <input id="email" type="email" placeholder="Digite seu e-mail" required>
+          <p id="erroEmail" class="field-error" aria-live="polite"></p>
         </div>
 
         <div class="form-row">
           <label for="senha">Senha:</label>
-          <input id="senha" type="password" placeholder="Digite uma senha" required>
+          <input id="senha" type="password" placeholder="Digite uma senha" minlength="6" pattern="(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[!@#$]).{6,}" required>
+          <p id="erroSenhaApi" class="field-error" aria-live="polite"></p>
         </div>
 
         <ul class="requisitos" aria-hidden="false">
@@ -78,9 +81,8 @@
         <div class="form-row">
           <label for="senha2">Confirmação da senha:</label>
           <input id="senha2" type="password" placeholder="Digite novamente sua senha" required>
+          <p id="erroConfirmacao" class="field-error" aria-live="polite"></p>
         </div>
-
-        <p id="erroSenha" class="erro" aria-live="polite"></p>
 
         <div class="form-row">
           <button type="submit" class="btn">Cadastrar</button>
@@ -94,11 +96,14 @@
   </main>
 
   <script type="module">
-    import { cadastrarChef, cadastrarUsuario } from './js/api.js';
+    import { applyApiFieldError, cadastrarChef, cadastrarUsuario, showToast } from './js/api.js';
 
+    const form = document.getElementById('cadastroForm');
+    const nome = document.getElementById('nome');
+    const email = document.getElementById('email');
     const senha = document.getElementById('senha');
     const senha2 = document.getElementById('senha2');
-    const erroSenha = document.getElementById('erroSenha');
+    const erroConfirmacao = document.getElementById('erroConfirmacao');
 
     function checkRequisitos(val) {
       document.getElementById('req-min').classList.toggle('ok', val.length >= 6);
@@ -108,41 +113,69 @@
       document.getElementById('req-esp').classList.toggle('ok', /[!@#$]/.test(val));
     }
 
+    function validarConfirmacaoSenha() {
+      const mensagem = senha2.value && senha.value !== senha2.value
+        ? 'As senhas não coincidem.'
+        : '';
+      senha2.setCustomValidity(mensagem);
+      erroConfirmacao.textContent = mensagem;
+    }
+
+    function aplicarErrosApi(error) {
+      const campos = {
+        nome: { input: nome, message: document.getElementById('erroNome') },
+        email: { input: email, message: document.getElementById('erroEmail') },
+        senha: { input: senha, message: document.getElementById('erroSenhaApi') },
+      };
+      return applyApiFieldError(error, campos, { 409: 'email' });
+    }
+
+    const errosPorCampo = {
+      nome: document.getElementById('erroNome'),
+      email: document.getElementById('erroEmail'),
+      senha: document.getElementById('erroSenhaApi'),
+    };
+    Object.entries(errosPorCampo).forEach(([id, mensagem]) => {
+      document.getElementById(id).addEventListener('input', (event) => {
+        event.currentTarget.setCustomValidity('');
+        delete event.currentTarget.dataset.apiError;
+        mensagem.textContent = '';
+      });
+    });
+    form.addEventListener('invalid', (event) => {
+      if (event.target.dataset.apiError === 'true') event.preventDefault();
+    }, true);
+
     senha.addEventListener('input', (e) => {
       checkRequisitos(e.target.value);
-      erroSenha.textContent = '';
+      validarConfirmacaoSenha();
     });
+    senha2.addEventListener('input', validarConfirmacaoSenha);
 
-    document.getElementById('cadastroForm').addEventListener('submit', async function(e) {
+    form.addEventListener('submit', async function(e) {
       e.preventDefault();
 
       const val = senha.value;
       const val2 = senha2.value;
-      const meets = val.length >= 6 && /[0-9]/.test(val) && /[a-z]/.test(val) && /[A-Z]/.test(val) && /[!@#$]/.test(val);
-
-      if (!meets) {
-        erroSenha.textContent = 'A senha não atende todos os requisitos.';
-        return;
-      }
       if (val !== val2) {
-        erroSenha.textContent = 'As senhas não coincidem!';
+        validarConfirmacaoSenha();
         return;
       }
 
       const perfil = document.querySelector('input[name="perfil"]:checked').value;
-      const nome = document.getElementById('nome').value;
-      const email = document.getElementById('email').value;
+      const nomeValor = nome.value;
+      const emailValor = email.value;
 
       try {
         let dados;
         if (perfil === 'chef') {
-          dados = await cadastrarChef(nome, email, val);
+          dados = await cadastrarChef(nomeValor, emailValor, val);
           localStorage.setItem('token', dados.token);
           localStorage.setItem('tipo', 'chef');
           localStorage.setItem('nome', dados.chef.nome);
           localStorage.setItem('id', dados.chef.id);
         } else {
-          dados = await cadastrarUsuario(nome, email, val);
+          dados = await cadastrarUsuario(nomeValor, emailValor, val);
           localStorage.setItem('token', dados.token);
           localStorage.setItem('tipo', 'usuario');
           localStorage.setItem('nome', dados.usuario.nome);
@@ -151,7 +184,7 @@
 
         window.location.href = 'paginainicial.html';
       } catch (err) {
-        erroSenha.textContent = err.message;
+        if (!aplicarErrosApi(err)) showToast(err.message);
       }
     });
   </script>

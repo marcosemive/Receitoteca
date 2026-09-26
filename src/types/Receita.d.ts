@@ -1,4 +1,4 @@
-import type { Etiqueta } from '@/types/Etiqueta.d.ts';
+import type { Etiqueta } from '@/types/Etiqueta.js';
 
 export interface Receita {
   id: number;

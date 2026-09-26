@@ -1,7 +1,8 @@
 import { prisma } from '@/database/prisma.js';
 import Etiqueta from '@/models/etiqueta.js';
 import Usuario from '@/models/usuario.js';
-import type { Receita, ReceitaCreateInput, ReceitaUpdateInput } from '@/types/Receita.d.ts';
+import { HttpError } from '@/errors/index.js';
+import type { Receita, ReceitaCreateInput, ReceitaUpdateInput } from '@/types/Receita.js';
 
 async function vincularEtiquetas(receitaId: number, etiquetas: string | string[]): Promise<void> {
   const lista = Array.isArray(etiquetas) ? etiquetas : [etiquetas];
@@ -11,7 +12,8 @@ async function vincularEtiquetas(receitaId: number, etiquetas: string | string[]
   const etiquetaIds: number[] = [];
   for (const nome of lista) {
     const etiquetaObj = await Etiqueta.readByNome(nome);
-    if (!etiquetaObj) throw new Error(`Etiqueta "${nome}" não encontrada`);
+    
+    if (!etiquetaObj) throw new HttpError(`Etiqueta "${nome}" não encontrada`, 404);
     etiquetaIds.push(etiquetaObj.id);
   }
 
@@ -25,8 +27,8 @@ function montarReceita(row: any): Receita {
     id: row.id,
     img: row.img,
     title: row.title,
-    time: row.time,         // Int — ex: 30
-    servings: row.servings, // Int — ex: 4
+    time: row.time,         
+    servings: row.servings, 
     usuario_id: row.usuario.id,
     usuario_nome: row.usuario.nome,
     etiquetas: row.etiquetas.map((re: any) => re.etiqueta),
@@ -46,39 +48,39 @@ async function create(data: ReceitaCreateInput): Promise<Receita> {
     if (usuario) resolvedUsuarioId = usuario.id;
   }
 
-  const ingredientsArr = Array.isArray(ingredients) ? ingredients : [];
-  const stepsArr = Array.isArray(steps) ? steps : [];
-  const tagsArr = Array.isArray(tagsInput) ? tagsInput : (tagsInput ? [tagsInput] : []);
+  
+  if (!resolvedUsuarioId) throw new HttpError('Usuário responsável pela receita não identificado', 400);
 
-  if (img && tagsArr.length > 0 && title && time && servings && ingredientsArr.length > 0 && stepsArr.length > 0 && resolvedUsuarioId) {
-    if (title.trim() === 'Nome da Receita') {
-      throw new Error('Por favor, altere o nome da receita');
-    }
-
-    const nova = await prisma.receita.create({
-      data: {
-        img,
-        title,
-        time: Math.floor(Number(time)),         // salva como inteiro: 30
-        servings: Math.floor(Number(servings)), // salva como inteiro: 4
-        ingredients: JSON.stringify(ingredients),
-        steps: JSON.stringify(steps),
-        usuario: {
-          connect: { id: Number(resolvedUsuarioId) },
-        },
-      },
-    });
-
-    await vincularEtiquetas(nova.id, tagsInput);
-
-    return await readById(nova.id);
-  } else {
-    throw new Error('Todos os campos são obrigatórios');
+  if (title.trim() === 'Nome da Receita') {
+    throw new HttpError('Por favor, altere o nome da receita', 400);
   }
+
+  const nova = await prisma.receita.create({
+    data: {
+      img,
+      title,
+      time: Math.floor(Number(time)),         
+      servings: Math.floor(Number(servings)),
+      ingredients: JSON.stringify(ingredients),
+      steps: JSON.stringify(steps),
+      usuario: {
+        connect: { id: Number(resolvedUsuarioId) },
+      },
+    },
+  });
+
+  await vincularEtiquetas(nova.id, tagsInput!);
+
+  return await readById(nova.id);
 }
 
-async function read(): Promise<Receita[]> {
+async function read(options?: { page?: number; limit?: number; busca?: string }): Promise<Receita[]> {
+  const { page = 1, limit = 12, busca } = options ?? {};
+
   const rows = await prisma.receita.findMany({
+    where: busca ? { title: { contains: busca } } : undefined,
+    skip: (page - 1) * limit,
+    take: limit,
     include: {
       usuario: true,
       etiquetas: { include: { etiqueta: true } },
@@ -97,7 +99,7 @@ async function readById(id: number): Promise<Receita> {
     },
   });
 
-  if (!row) throw new Error('Receita não encontrada');
+  if (!row) throw new HttpError('Receita não encontrada', 404);
 
   return montarReceita(row);
 }
@@ -120,39 +122,32 @@ async function update(data: ReceitaUpdateInput): Promise<Receita> {
   const tagsInput = etiquetas || etiqueta;
   const ownerId = usuario_id;
 
-  const ingredientsArr = Array.isArray(ingredients) ? ingredients : [];
-  const stepsArr = Array.isArray(steps) ? steps : [];
-  const tagsArr = Array.isArray(tagsInput) ? tagsInput : (tagsInput ? [tagsInput] : []);
+  
+  const atual = await prisma.receita.findUnique({ where: { id } });
+  if (!atual) throw new HttpError('Receita não encontrada', 404);
+  if (ownerId && atual.usuario_id !== ownerId) throw new HttpError('Sem permissão para editar esta receita', 403);
 
-  if (id && img && tagsArr.length > 0 && title && time && servings && ingredientsArr.length > 0 && stepsArr.length > 0) {
-    const atual = await prisma.receita.findUnique({ where: { id } });
-    if (!atual) throw new Error('Receita não encontrada');
-    if (ownerId && atual.usuario_id !== ownerId) throw new Error('Sem permissão para editar esta receita');
+  await prisma.receita.update({
+    where: { id },
+    data: {
+      img,
+      title,
+      time: Math.floor(Number(time)),         
+      servings: Math.floor(Number(servings)), 
+      ingredients: JSON.stringify(ingredients),
+      steps: JSON.stringify(steps),
+    },
+  });
 
-    await prisma.receita.update({
-      where: { id },
-      data: {
-        img,
-        title,
-        time: Math.floor(Number(time)),         // salva como inteiro: 30
-        servings: Math.floor(Number(servings)), // salva como inteiro: 4
-        ingredients: JSON.stringify(ingredients),
-        steps: JSON.stringify(steps),
-      },
-    });
+  await vincularEtiquetas(id, tagsInput!);
 
-    await vincularEtiquetas(id, tagsInput);
-
-    return await readById(id);
-  } else {
-    throw new Error('Todos os campos são obrigatórios');
-  }
+  return await readById(id);
 }
 
 async function remove(id: number, usuario_id?: number): Promise<boolean> {
   const atual = await prisma.receita.findUnique({ where: { id } });
-  if (!atual) throw new Error('Receita não encontrada');
-  if (usuario_id && atual.usuario_id !== usuario_id) throw new Error('Sem permissão para deletar esta receita');
+  if (!atual) throw new HttpError('Receita não encontrada', 404);
+  if (usuario_id && atual.usuario_id !== usuario_id) throw new HttpError('Sem permissão para deletar esta receita', 403);
 
   await prisma.receita.delete({ where: { id } });
   return true;
