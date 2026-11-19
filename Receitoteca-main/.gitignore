@@ -1,0 +1,15 @@
+node_modules/
+dist/
+generated/
+
+
+src/database/db.sqlite
+.env
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# uploads dos usuários (mantém só a pasta)
+uploads/*
+!uploads/.gitkeep
