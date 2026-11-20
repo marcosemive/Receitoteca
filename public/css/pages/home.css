@@ -258,6 +258,38 @@
   }
 }
 
+#api-toast.api-toast--avatar {
+  position: fixed;
+  top: 50%;
+  right: auto;
+  left: 50%;
+  z-index: 1100;
+  width: max-content;
+  max-width: min(360px, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #e70731;
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 400;
+  line-height: normal;
+  text-align: center;
+  overflow-wrap: anywhere;
+  box-shadow: none;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, calc(-50% - 8px));
+  transition: opacity .2s ease, transform .2s ease;
+}
+
+#api-toast.api-toast--avatar.api-toast--visible {
+  opacity: 1;
+  transform: translate(-50%, -50%);
+}
+
 @media (max-width: 768px) {
   .menu {
     display: none;

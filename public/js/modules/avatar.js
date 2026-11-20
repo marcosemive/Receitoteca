@@ -31,7 +31,7 @@ export async function initAvatar() {
       temImagem = true;
     } catch (err) {
       img.src = anterior;
-      showToast(err.message); // erro de tamanho/tipo vindo do servidor
+      showToast(err.message, { avatar: true }); // erro de tamanho/tipo vindo do servidor
     }
     input.value = '';
   });

@@ -55,46 +55,19 @@ input:focus {
 
 .api-toast {
   position: fixed;
-  top: max(16px, env(safe-area-inset-top));
-  right: max(16px, env(safe-area-inset-right));
-  z-index: 1100;
-  width: fit-content;
-  max-width: min(380px, calc(100vw - 32px));
-  box-sizing: border-box;
-  padding: 14px 18px 14px 48px;
-  border: 1px solid rgba(255, 112, 134, .35);
-  border-left: 4px solid #ff5c75;
-  border-radius: 8px;
-  background: #26171b;
+  top: 20px;
+  right: 20px;
+  z-index: 1000;
+  max-width: min(360px, calc(100vw - 40px));
+  padding: 14px 18px;
+  border-radius: 10px;
+  background: #252525;
   color: #fff;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.45;
-  text-align: left;
-  overflow-wrap: anywhere;
   box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
   opacity: 0;
   pointer-events: none;
   transform: translateY(-8px);
   transition: opacity .2s ease, transform .2s ease;
-}
-
-.api-toast::before {
-  content: '!';
-  position: absolute;
-  top: 50%;
-  left: 16px;
-  display: grid;
-  width: 20px;
-  height: 20px;
-  place-items: center;
-  border: 1px solid rgba(255, 194, 203, .8);
-  border-radius: 50%;
-  color: #ffc2cb;
-  font-size: 13px;
-  font-weight: 800;
-  line-height: 1;
-  transform: translateY(-50%);
 }
 
 .api-toast--visible {

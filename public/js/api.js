@@ -35,7 +35,7 @@ export function applyApiFieldError(error, fields, statusFieldMap = {}) {
   return true;
 }
 
-export function showToast(message) {
+export function showToast(message, { avatar = false } = {}) {
   let toast = document.getElementById('api-toast');
   if (!toast) {
     toast = document.createElement('div');
@@ -45,6 +45,7 @@ export function showToast(message) {
     toast.setAttribute('aria-live', 'assertive');
     document.body.append(toast);
   }
+  toast.classList.toggle('api-toast--avatar', avatar);
   toast.textContent = message || 'Ocorreu um erro. Tente novamente.';
   toast.classList.add('api-toast--visible');
   clearTimeout(toast.hideTimeout);

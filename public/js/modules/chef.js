@@ -207,7 +207,6 @@ export async function salvarReceita(e) {
         imgPath = await uploadImagem(inputFoto.files[0]);
       } catch (errUpload) {
         mostrarErroCampo(campos.img, errUpload.message);
-        showToast(errUpload.message);
         resetarBotao(textoOriginal);
         return;
       }
