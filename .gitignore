@@ -1,8 +1,9 @@
+
 node_modules/
 dist/
 generated/
 
-
+# Bancos de dados
 src/database/db.sqlite
 .env
 *.db
@@ -10,6 +11,14 @@ src/database/db.sqlite
 *.db-wal
 *.db-shm
 
-# uploads dos usuários (mantém só a pasta)
+# Uploads dos usuários (mantém só a pasta)
 uploads/*
 !uploads/.gitkeep
+
+# Cobertura de testes
+coverage/
+.nyc_output/
+
+# Relatórios do Playwright
+playwright-report/
+test-results/

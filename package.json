@@ -15,7 +15,13 @@
     "test:unit": "tsx --test tests/unit/*.test.ts",
     "pretest:api": "tsx tests/setup/prepare-db.ts",
     "test:api": "tsx --test --test-concurrency=1 --test-reporter=spec \"tests/routes/**/*.test.ts\"",
-    "test": "npm run test:unit && npm run test:api"
+    "test": "npm run test:unit && npm run test:api",
+    "front:test": "vitest run",
+    "pretest:e2e": "tsx tests/setup/prepare-db.ts",
+    "test:e2e": "playwright test",
+    "precoverage:backend": "tsx tests/setup/prepare-db.ts",
+    "coverage:backend": "c8 --all --include='src/**/*.ts' --exclude='src/index.ts' --reporter=text --reporter=html tsx --test --test-concurrency=1 tests/unit/*.test.ts \"tests/routes/**/*.test.ts\"",
+    "front:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@prisma/adapter-better-sqlite3": "^7.8.0",
@@ -30,6 +36,7 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@types/bcrypt": "^6.0.0",
     "@types/better-sqlite3": "^7.6.13",
     "@types/express": "^5.0.6",
@@ -39,10 +46,14 @@
     "@types/node": "^25.9.3",
     "@types/nodemailer": "^8.0.1",
     "@types/supertest": "^7.2.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "c8": "^12.0.0",
+    "jsdom": "^31.0.1",
     "prisma": "^7.8.0",
     "supertest": "^7.3.2",
     "ts-node": "^10.9.2",
     "tsx": "^4.22.4",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   }
 }
