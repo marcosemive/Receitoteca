@@ -1,6 +1,6 @@
 import '../helpers/test-env.ts'; // sempre o primeiro import
 
-import { describe, test, before, after } from 'node:test';
+import { describe, test, before, after, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
 
@@ -8,6 +8,7 @@ import app from '../../src/app.ts';
 import { prisma } from '../../src/database/prisma.ts';
 import { silenciarEmail } from '../helpers/mail-mock.ts';
 import { criarConta, bearer, receitaValida } from '../helpers/factories.ts';
+import Favorito from '../../src/models/favorito.ts';
 
 silenciarEmail();
 
@@ -33,6 +34,20 @@ async function novaReceita(): Promise<number> {
 }
 
 describe('/api/favoritos', () => {
+  test('responde 500 quando a consulta do model falha', async () => {
+    const readByUsuario = mock.method(Favorito, 'readByUsuario', async () => {
+      throw new Error('falha de leitura de favoritos');
+    });
+
+    try {
+      const response = await request(app).get('/api/favoritos').set(bearer(ana.token));
+      assert.equal(response.status, 500);
+      assert.deepEqual(response.body, { message: 'Something broke!' });
+    } finally {
+      readByUsuario.mock.restore();
+    }
+  });
+
   test('adiciona aos favoritos (201) e a receita aparece na lista do usuário', async () => {
     const receitaId = await novaReceita();
 

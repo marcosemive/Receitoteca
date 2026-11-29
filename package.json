@@ -20,7 +20,7 @@
     "pretest:e2e": "tsx tests/setup/prepare-db.ts",
     "test:e2e": "playwright test",
     "precoverage:backend": "tsx tests/setup/prepare-db.ts",
-    "coverage:backend": "c8 --all --include='src/**/*.ts' --exclude='src/index.ts' --reporter=text --reporter=html tsx --test --test-concurrency=1 tests/unit/*.test.ts \"tests/routes/**/*.test.ts\"",
+    "coverage:backend": "c8 --all --include='src/**/*.ts' --exclude='src/types/**/*.d.ts' --reporter=text --reporter=html tsx --test --test-concurrency=1 tests/unit/*.test.ts \"tests/routes/**/*.test.ts\"",
     "front:coverage": "vitest run --coverage"
   },
   "dependencies": {

@@ -1,6 +1,6 @@
 import '../helpers/test-env.ts'; // sempre o primeiro import
 
-import { describe, test, before, after } from 'node:test';
+import { describe, test, before, after, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
 
@@ -8,6 +8,7 @@ import app from '../../src/app.ts';
 import { prisma } from '../../src/database/prisma.ts';
 import { silenciarEmail } from '../helpers/mail-mock.ts';
 import { criarConta, bearer, receitaValida } from '../helpers/factories.ts';
+import Receita from '../../src/models/receita.ts';
 
 silenciarEmail();
 
@@ -86,6 +87,31 @@ describe('POST /api/receitas (criação)', () => {
 });
 
 describe('GET /api/receitas (consulta)', () => {
+  test('encaminha erros de consulta pública e da área do chef', async () => {
+    const read = mock.method(Receita, 'read', async () => {
+      throw new Error('falha na lista pública');
+    });
+
+    try {
+      const response = await request(app).get('/api/receitas');
+      assert.equal(response.status, 500);
+      assert.deepEqual(response.body, { message: 'Something broke!' });
+    } finally {
+      read.mock.restore();
+    }
+
+    const readByUsuario = mock.method(Receita, 'readByUsuario', async () => {
+      throw new Error('falha na lista do chef');
+    });
+    try {
+      const response = await request(app).get('/api/receitas/chef/minhas').set(bearer(chefA.token));
+      assert.equal(response.status, 500);
+      assert.deepEqual(response.body, { message: 'Something broke!' });
+    } finally {
+      readByUsuario.mock.restore();
+    }
+  });
+
   test('lista receitas respeitando o limit da paginação', async () => {
     await criarReceitaDe(chefA);
     await criarReceitaDe(chefA);

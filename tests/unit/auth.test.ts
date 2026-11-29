@@ -129,4 +129,29 @@ describe('autenticar', () => {
     assert.equal(erro, undefined);
     assert.equal(nextChamado, true);
   });
+
+  test('deve rejeitar token assinado com payload textual', () => {
+    process.env.JWT_SECRET = SECRET;
+    const token = jwt.sign('payload-textual', SECRET);
+
+    const { erro } = executarMiddleware(token);
+
+    assert.equal(erro.statusCode, 401);
+    assert.equal(erro.message, 'Token inválido ou expirado');
+  });
+
+  test('deve rejeitar payload com identidade ou papel inválidos', () => {
+    process.env.JWT_SECRET = SECRET;
+    const tokens = [
+      jwt.sign({ id: '1', nome: 'Chef', role: 'CHEF' }, SECRET),
+      jwt.sign({ id: 1, nome: '', role: 'CHEF' }, SECRET),
+      jwt.sign({ id: 1, nome: 'Usuário', role: 'ADMIN' }, SECRET),
+    ];
+
+    for (const token of tokens) {
+      const { erro } = executarMiddleware(token);
+      assert.equal(erro.statusCode, 401);
+      assert.equal(erro.message, 'Token inválido ou expirado');
+    }
+  });
 });
