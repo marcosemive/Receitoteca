@@ -6,7 +6,7 @@ import { PrismaClient } from "../../generated/prisma/client.js";
 const dbPath = resolve(import.meta.dirname, "../../prisma/dev.db");
 
 const adapter = new PrismaBetterSqlite3({
-  url: `file:${dbPath}`,
+  url: process.env.DATABASE_URL ?? `file:${dbPath}`,
 });
 
 export const prisma = new PrismaClient({ adapter });

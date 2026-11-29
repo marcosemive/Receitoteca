@@ -10,7 +10,12 @@
     "db:seed": "tsx src/database/load.ts",
     "build": "tsc",
     "prisma:generate": "prisma generate",
-    "prisma:studio": "prisma studio"
+    "prisma:studio": "prisma studio",
+
+    "test:unit": "tsx --test tests/unit/*.test.ts",
+    "pretest:api": "tsx tests/setup/prepare-db.ts",
+    "test:api": "tsx --test --test-concurrency=1 --test-reporter=spec \"tests/routes/**/*.test.ts\"",
+    "test": "npm run test:unit && npm run test:api"
   },
   "dependencies": {
     "@prisma/adapter-better-sqlite3": "^7.8.0",
